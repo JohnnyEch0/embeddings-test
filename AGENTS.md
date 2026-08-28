@@ -13,6 +13,7 @@ per line). This is prototyping/scratch tooling for the broader
 pnpm install
 export SCADSAI_API_KEY=...
 pnpm embed -- <markdown-folder> [output.jsonl]
+pnpm compare -- "<query>" <embeddings.jsonl> [topN]
 ```
 
 ## Layout
@@ -20,7 +21,9 @@ pnpm embed -- <markdown-folder> [output.jsonl]
 - `src/config.ts` — **all** tunables (base URL, model, dimensions, limits, exit codes)
 - `src/discover.ts` — recursive file discovery
 - `src/embed.ts` — API calls, oversize strategy, concurrency pool
-- `src/jsonl.ts` — JSONL serialization
+- `src/jsonl.ts` — JSONL serialization/parsing, file I/O
+- `src/similarity.ts` — cosine similarity, match ranking
+- `src/compare.ts` — compare CLI wiring
 - `src/index.ts` — CLI wiring
 - `tests/` — vitest suites mirroring the src modules
 
