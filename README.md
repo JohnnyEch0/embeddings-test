@@ -34,8 +34,10 @@ in `src/embed.ts`.
 
 ## Configuration
 
-All tunables live in `src/config.ts` (`baseUrl`, `apiKeyEnv`, `model`,
-`embeddingDimensions`, `maxConcurrency`, `maxInputChars`).
+All tunables live in `src/config.ts`: `baseUrl`, `apiKeyEnv`, `model`,
+`embeddingDimensions`, `maxRetries`, `fileExtensions`, `skipDirs`,
+`maxConcurrency`, `maxInputChars`, `oversizeStrategy`,
+`defaultOutputFilename`, `encoding`, `exitCodes`.
 
 ## Development
 

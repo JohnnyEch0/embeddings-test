@@ -1,14 +1,4 @@
-import { settings } from "./config.js";
-
-/**
- * What to do when a file exceeds {@link EmbedTextOptions.maxInputChars}.
- *
- * - `"error"` (default): fail that file with {@link OversizeFileError}.
- * - `"truncate"`: embed only the first `maxInputChars` characters.
- *
- * Add new strategies (e.g. chunk + average) here and in {@link embedText}.
- */
-export type OversizeStrategy = "error" | "truncate";
+import { settings, type OversizeStrategy } from "./config.js";
 
 /** Thrown when a file's content exceeds the input limit under strategy "error". */
 export class OversizeFileError extends Error {
@@ -46,7 +36,7 @@ export async function embedText(
   options: EmbedTextOptions,
 ): Promise<number[]> {
   const limit = options.maxInputChars ?? settings.maxInputChars;
-  const strategy = options.oversize ?? "error";
+  const strategy = options.oversize ?? settings.oversizeStrategy;
 
   let input = text;
   if (text.length > limit) {

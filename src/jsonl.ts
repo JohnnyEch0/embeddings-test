@@ -1,5 +1,7 @@
 import { writeFile } from "node:fs/promises";
 
+import { settings } from "./config.js";
+
 export interface EmbeddingRecord {
   /** File path relative to the input folder (posix separators). */
   path: string;
@@ -17,5 +19,5 @@ export async function writeRecords(
   records: EmbeddingRecord[],
   outPath: string,
 ): Promise<void> {
-  await writeFile(outPath, recordsToJsonl(records), "utf8");
+  await writeFile(outPath, recordsToJsonl(records), settings.encoding);
 }

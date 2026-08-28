@@ -10,8 +10,8 @@ import { writeRecords } from "./jsonl.js";
 function usage(): never {
   console.error("Usage: pnpm embed -- <markdown-folder> [output.jsonl]");
   console.error(`  Reads the API key from $${settings.apiKeyEnv}.`);
-  console.error("  Default output: embeddings.jsonl (in the current directory).");
-  process.exit(2);
+  console.error(`  Default output: ${settings.defaultOutputFilename} (in the current directory).`);
+  process.exit(settings.exitCodes.usageError);
 }
 
 export interface RunOptions {
@@ -28,12 +28,12 @@ export async function run(options: RunOptions): Promise<void> {
   const folderStat = await stat(root).catch(() => undefined);
   if (!folderStat?.isDirectory()) {
     console.error(`Not a directory: ${root}`);
-    process.exit(2);
+    process.exit(settings.exitCodes.usageError);
   }
 
   const client =
     options.client ??
-    new OpenAI({ apiKey: options.apiKey, baseURL: settings.baseUrl, maxRetries: 3 });
+    new OpenAI({ apiKey: options.apiKey, baseURL: settings.baseUrl, maxRetries: settings.maxRetries });
   const model = options.model ?? settings.model;
   const concurrency = options.concurrency ?? settings.maxConcurrency;
 
@@ -47,7 +47,7 @@ export async function run(options: RunOptions): Promise<void> {
   const files = await Promise.all(
     relPaths.map(async (rel) => ({
       path: rel,
-      content: await readFile(join(root, rel), "utf8"),
+      content: await readFile(join(root, rel), settings.encoding),
     })),
   );
 
@@ -73,7 +73,7 @@ export async function run(options: RunOptions): Promise<void> {
     console.error(`FAIL ${failure.path}: ${failure.error.message}`);
   }
   if (failures.length > 0) {
-    process.exitCode = 1;
+    process.exitCode = settings.exitCodes.fileFailures;
   }
 }
 
@@ -84,15 +84,15 @@ async function main(): Promise<void> {
   const apiKey = process.env[settings.apiKeyEnv];
   if (!apiKey) {
     console.error(`Environment variable ${settings.apiKeyEnv} is not set.`);
-    process.exit(1);
+    process.exit(settings.exitCodes.usageError);
   }
 
-  await run({ folder: args[0], outPath: args[1] ?? "embeddings.jsonl", apiKey });
+  await run({ folder: args[0], outPath: args[1] ?? settings.defaultOutputFilename, apiKey });
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   main().catch((err) => {
     console.error(err);
-    process.exit(1);
+    process.exit(settings.exitCodes.fileFailures);
   });
 }
