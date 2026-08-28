@@ -2,7 +2,13 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { recordsToJsonl, writeRecords, type EmbeddingRecord } from '../src/jsonl.js';
+import {
+  parseRecords,
+  readRecords,
+  recordsToJsonl,
+  writeRecords,
+  type EmbeddingRecord,
+} from '../src/jsonl.js';
 
 let dir: string;
 
@@ -31,6 +37,45 @@ describe('recordsToJsonl', () => {
 
   it('produces an empty string for no records', () => {
     expect(recordsToJsonl([])).toBe('');
+  });
+});
+
+describe('parseRecords', () => {
+  it('parses each line back into a record, in order', () => {
+    expect(parseRecords(recordsToJsonl(records))).toEqual(records);
+  });
+
+  it('returns [] for an empty string', () => {
+    expect(parseRecords('')).toEqual([]);
+  });
+
+  it('skips blank lines', () => {
+    expect(parseRecords('{"path":"a.md","vector":[1]}\n\n')).toEqual([
+      { path: 'a.md', vector: [1] },
+    ]);
+  });
+
+  it('throws with the line number for invalid JSON', () => {
+    expect(() => parseRecords('{"path":"a.md","vector":[1]}\not json')).toThrow(/line 2/);
+  });
+
+  it('throws for a record missing `path` or `vector`', () => {
+    expect(() => parseRecords('{"vector":[1]}\n')).toThrow('Line 1');
+    expect(() => parseRecords('{"path":"a.md"}\n')).toThrow('Line 1');
+  });
+});
+
+describe('readRecords', () => {
+  it('reads records from a JSONL file', async () => {
+    const outPath = join(dir, 'out.jsonl');
+    await writeRecords(records, outPath);
+    await expect(readRecords(outPath)).resolves.toEqual(records);
+  });
+
+  it('resolves [] for an empty file', async () => {
+    const outPath = join(dir, 'empty.jsonl');
+    await writeRecords([], outPath);
+    await expect(readRecords(outPath)).resolves.toEqual([]);
   });
 });
 
