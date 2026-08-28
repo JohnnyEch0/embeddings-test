@@ -20,6 +20,7 @@ export class EmbeddingsView extends ItemView {
   private searchButtonEl: HTMLButtonElement | null = null;
   private searchResultsEl: HTMLElement | null = null;
   private activeSectionEl: HTMLElement | null = null;
+  private activeBodyEl: HTMLElement | null = null;
 
   constructor(leaf: WorkspaceLeaf, plugin: VaultEmbeddingsPlugin) {
     super(leaf);
@@ -49,17 +50,13 @@ export class EmbeddingsView extends ItemView {
   /**
    * Render the embedding record for the currently active file.
    * Called by the plugin when the active leaf changes. Only updates the
-   * active-file section; the search UI is left intact.
+   * inner body of the active-file section so the <details> open/closed
+   * state is preserved across re-renders. The search UI is left intact.
    */
   renderEmbedding(record: EmbeddingRecord | null, activeFileName: string | null): void {
-    if (!this.activeSectionEl) this.renderLayout();
-    const container = this.activeSectionEl!;
+    if (!this.activeBodyEl) this.renderLayout();
+    const container = this.activeBodyEl!;
     container.empty();
-
-    container.createEl('h4', {
-      text: 'Active file embedding',
-      cls: 'vault-embeddings-section-title',
-    });
 
     if (!activeFileName) {
       this.renderMessage(container, 'No active file.');
@@ -135,8 +132,18 @@ export class EmbeddingsView extends ItemView {
     this.searchResultsEl = searchSection.createDiv({ cls: 'vault-embeddings-search-results' });
     this.renderSearchIdle();
 
-    // ── Active-file section ─────────────────────────────────────────
-    this.activeSectionEl = container.createDiv({ cls: 'vault-embeddings-active' });
+    // ── Active-file section (collapsible, collapsed by default) ───────
+    // Wrap in a native <details>/<summary> so it is keyboard-accessible
+    // and the open/closed state survives re-renders of the inner body.
+    this.activeSectionEl = container.createEl('details', {
+      cls: 'vault-embeddings-active',
+    });
+    this.activeSectionEl.createEl('summary', {
+      text: 'Active file embedding',
+      cls: 'vault-embeddings-active-summary vault-embeddings-section-title',
+    });
+    this.activeBodyEl = this.activeSectionEl.createDiv({ cls: 'vault-embeddings-active-body' });
+
     this.renderEmbedding(null, this.app.workspace.getActiveFile()?.path ?? null);
   }
 

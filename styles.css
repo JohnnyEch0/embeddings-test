@@ -31,6 +31,43 @@
   letter-spacing: 0.05em;
 }
 
+/* Collapsible active-file section: collapsed by default. */
+.vault-embeddings-active {
+  margin-top: 0.5em;
+}
+
+.vault-embeddings-active-summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vault-embeddings-active-summary::-webkit-details-marker {
+  display: none;
+}
+
+.vault-embeddings-active-summary::before {
+  content: '▸';
+  font-size: 0.75em;
+  color: var(--text-faint);
+  transition: transform 0.1s ease-in-out;
+}
+
+.vault-embeddings-active[open] > .vault-embeddings-active-summary::before {
+  transform: rotate(90deg);
+}
+
+.vault-embeddings-active-summary:hover {
+  color: var(--text-normal);
+}
+
+.vault-embeddings-active-body {
+  margin-top: 0.5em;
+}
+
 .vault-embeddings-view .vault-embeddings-search {
   margin-bottom: 1em;
   padding-bottom: 1em;
