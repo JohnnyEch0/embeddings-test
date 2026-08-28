@@ -20,6 +20,8 @@ export interface PluginSettings {
   oversizeStrategy: OversizeStrategy;
   /** Number of nearest neighbours returned for a semantic search query. */
   searchTopK: number;
+  /** Number of related notes to show for the current file. */
+  relatedNotesTopK: number;
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   maxInputChars: settings.maxInputChars,
   oversizeStrategy: settings.oversizeStrategy,
   searchTopK: settings.defaultSearchTopK,
+  relatedNotesTopK: 5,
 };
 
 /**
@@ -44,6 +47,11 @@ export function maskInput(input: { type: string }): void {
 
 /**
  * Convert plugin settings into the options object that `embedFiles` expects.
+ *
+ * Note: `dimensions` is intentionally NOT forwarded. Qwen/Qwen3-Embedding-4B
+ * does not support matryoshka (reduced-dimension) output — the ScaDS backend
+ * rejects any `dimensions` field with HTTP 400. `embeddingDimensions` is kept
+ * purely as an expected-size value used for validating returned vectors.
  */
 export function toEmbedOptions(s: PluginSettings) {
   return {

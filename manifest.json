@@ -1,7 +1,7 @@
 {
   "id": "vault-embeddings",
   "name": "Vault embeddings",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.13.0",
   "description": "Manually embed all Markdown files in the vault via the ScaDS API and view the current file's embedding in a sidebar tab.",
   "author": "John",

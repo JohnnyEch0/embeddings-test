@@ -19,6 +19,7 @@ export class EmbeddingsView extends ItemView {
   private searchInputEl: HTMLInputElement | null = null;
   private searchButtonEl: HTMLButtonElement | null = null;
   private searchResultsEl: HTMLElement | null = null;
+  private relatedNotesEl: HTMLElement | null = null;
   private activeSectionEl: HTMLElement | null = null;
   private activeBodyEl: HTMLElement | null = null;
 
@@ -131,6 +132,14 @@ export class EmbeddingsView extends ItemView {
 
     this.searchResultsEl = searchSection.createDiv({ cls: 'vault-embeddings-search-results' });
     this.renderSearchIdle();
+
+    // ── Related notes section ──────────────────────────────────────
+    const relatedSection = container.createDiv({ cls: 'vault-embeddings-related' });
+    relatedSection.createEl('h4', {
+      text: 'Related notes',
+      cls: 'vault-embeddings-section-title',
+    });
+    this.relatedNotesEl = relatedSection.createDiv({ cls: 'vault-embeddings-related-list' });
 
     // ── Active-file section (collapsible, collapsed by default) ───────
     // Wrap in a native <details>/<summary> so it is keyboard-accessible
@@ -248,6 +257,40 @@ export class EmbeddingsView extends ItemView {
           cls: 'vault-embeddings-result-score',
         });
       }
+    }
+  }
+
+  /**
+   * Update the related notes display.
+   */
+  renderRelatedNotes(results: SearchResult[]): void {
+    if (!this.relatedNotesEl) return;
+    this.relatedNotesEl.empty();
+
+    if (results.length === 0) {
+      this.relatedNotesEl.createEl('p', {
+        text: 'No related notes found.',
+        cls: 'vault-embeddings-empty',
+      });
+      return;
+    }
+
+    const list = this.relatedNotesEl.createEl('ul', { cls: 'vault-embeddings-results' });
+    for (const result of results) {
+      const item = list.createEl('li', { cls: 'vault-embeddings-result' });
+      const link = item.createEl('a', {
+        text: result.path,
+        cls: 'vault-embeddings-result-link',
+        href: '#',
+      });
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        void this.app.workspace.openLinkText(result.path, '', false);
+      });
+      item.createEl('span', {
+        text: result.score.toFixed(SCORE_PRECISION),
+        cls: 'vault-embeddings-result-score',
+      });
     }
   }
 

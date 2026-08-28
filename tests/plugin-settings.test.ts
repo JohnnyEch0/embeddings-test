@@ -22,6 +22,11 @@ describe('DEFAULT_SETTINGS', () => {
     expect(Number.isInteger(DEFAULT_SETTINGS.searchTopK)).toBe(true);
   });
 
+  it('has a positive default related notes top-K', () => {
+    expect(DEFAULT_SETTINGS.relatedNotesTopK).toBeGreaterThan(0);
+    expect(Number.isInteger(DEFAULT_SETTINGS.relatedNotesTopK)).toBe(true);
+  });
+
   it('has a positive integer default embedding dimension', () => {
     expect(DEFAULT_SETTINGS.embeddingDimensions).toBeGreaterThan(0);
     expect(Number.isInteger(DEFAULT_SETTINGS.embeddingDimensions)).toBe(true);
@@ -52,6 +57,13 @@ describe('toEmbedOptions', () => {
       maxInputChars: 1000,
       oversize: 'truncate',
     });
+  });
+
+  it('does not forward `dimensions` to the API (Qwen3-Embedding-4B rejects matryoshka)', () => {
+    // The ScaDS backend returns HTTP 400 if `dimensions` is present, because
+    // Qwen/Qwen3-Embedding-4B does not support reduced (matryoshka) output.
+    const opts = toEmbedOptions(DEFAULT_SETTINGS);
+    expect('dimensions' in opts).toBe(false);
   });
 
   it('uses defaults when fields are unset', () => {

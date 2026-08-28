@@ -71,24 +71,29 @@ export class EmbeddingsSettingTab extends PluginSettingTab {
       );
 
     // Dimensions
-    new Setting(containerEl)
-      .setName('Dimensions')
-      .setDesc(
-        'Expected embedding vector dimensionality. Used to validate API responses ' +
-          '(and to skip mismatched stored embeddings). Update this when you change models.',
-      )
-      .addText((text) =>
-        text
-          .setPlaceholder('2560')
-          .setValue(String(this.plugin.settings.embeddingDimensions))
-          .onChange(async (value) => {
-            const n = Number(value);
-            if (!Number.isNaN(n) && n > 0 && Number.isInteger(n)) {
-              this.plugin.settings.embeddingDimensions = n;
-              await this.plugin.saveSettings();
-            }
-          }),
-      );
+    // TEMP-DISABLED (2026-08-28): not registered while Qwen3-Embedding-4B is used,
+    // because the model rejects any `dimensions` parameter (no matryoshka support).
+    // Restore by un-commenting the block below. `embeddingDimensions` still works fine
+    // as a validation value in code; it is just no longer editable in the settings tab.
+    //
+    // new Setting(containerEl)
+    //   .setName('Dimensions')
+    //   .setDesc(
+    //     'Expected embedding vector dimensionality. Used to validate API responses ' +
+    //       '(and to skip mismatched stored embeddings). Update this when you change models.',
+    //   )
+    //   .addText((text) =>
+    //     text
+    //       .setPlaceholder('2560')
+    //       .setValue(String(this.plugin.settings.embeddingDimensions))
+    //       .onChange(async (value) => {
+    //         const n = Number(value);
+    //         if (!Number.isNaN(n) && n > 0 && Number.isInteger(n)) {
+    //           this.plugin.settings.embeddingDimensions = n;
+    //           await this.plugin.saveSettings();
+    //         }
+    //       }),
+    //   );
 
     // Concurrency
     new Setting(containerEl)
@@ -151,6 +156,23 @@ export class EmbeddingsSettingTab extends PluginSettingTab {
             const n = Number(value);
             if (!Number.isNaN(n) && n > 0 && Number.isInteger(n)) {
               this.plugin.settings.searchTopK = n;
+              await this.plugin.saveSettings();
+            }
+          }),
+      );
+
+    // Related notes top K
+    new Setting(containerEl)
+      .setName('Related notes top K')
+      .setDesc('Number of related notes to show for the current file.')
+      .addText((text) =>
+        text
+          .setPlaceholder('5')
+          .setValue(String(this.plugin.settings.relatedNotesTopK))
+          .onChange(async (value) => {
+            const n = Number(value);
+            if (!Number.isNaN(n) && n > 0 && Number.isInteger(n)) {
+              this.plugin.settings.relatedNotesTopK = n;
               await this.plugin.saveSettings();
             }
           }),

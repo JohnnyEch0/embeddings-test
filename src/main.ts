@@ -4,12 +4,14 @@ import { embedFiles, embedText } from './embed.js';
 import { createFetchClient } from './embedding-client.js';
 import { parseJsonl, type EmbeddingRecord } from './embedding-store.js';
 import { recordsToJsonl } from './records.js';
+import { rankByCosine, type SearchResult } from './search.js';
+import { formatErrorLog } from './error-log.js';
 import { DEFAULT_SETTINGS, toEmbedOptions, type PluginSettings } from './plugin-settings.js';
 import { EmbeddingsView, VIEW_TYPE_EMBEDDINGS } from './embeddings-view.js';
 import { EmbeddingsSettingTab } from './settings-tab.js';
-import { rankByCosine, type SearchResult } from './search.js';
 
 const EMBEDDINGS_JSONL = 'embeddings.jsonl';
+const EMBEDDING_ERRORS_MD = 'embedding_errors.md';
 
 export default class VaultEmbeddingsPlugin extends Plugin {
   declare settings: PluginSettings;
@@ -101,13 +103,19 @@ export default class VaultEmbeddingsPlugin extends Plugin {
       const jsonl = recordsToJsonl(results.map((r) => ({ path: r.path, vector: r.vector })));
       await this.app.vault.adapter.write(EMBEDDINGS_JSONL, jsonl);
 
+      // Log any failures to a note in the vault root for easy debugging
+      if (failures.length > 0) {
+        await this.app.vault.adapter.write(EMBEDDING_ERRORS_MD, formatErrorLog(failures));
+      }
+
       new Notice(
-        `Embedded ${results.length}/${files.length} file(s)${failures.length ? `, ${failures.length} failed` : ''}.`,
+        `Embedded ${results.length}/${files.length} file(s)${failures.length ? `, ${failures.length} failed — see ${EMBEDDING_ERRORS_MD}` : ''}.`,
       );
 
       this.refreshSidebar();
     } catch (err) {
-      new Notice(`Embedding run failed: ${(err as Error).message}`);
+      const errMsg = err instanceof Error ? (err.stack ?? String(err)) : String(err);
+      new Notice(`Embedding run failed:\n${errMsg}`);
       console.error('Embedding run failed', err);
     }
   }
@@ -138,11 +146,13 @@ export default class VaultEmbeddingsPlugin extends Plugin {
 
     const queryVector = await embedText(client, query, opts);
 
-    if (queryVector.length !== this.settings.embeddingDimensions) {
-      throw new Error(
-        `Embedding model returned ${queryVector.length} dimensions, but setting expects ` +
-          `${this.settings.embeddingDimensions}. Did you change the model without updating ` +
-          `the 'Dimensions' setting?`,
+    if (
+      this.settings.embeddingDimensions > 0 &&
+      queryVector.length !== this.settings.embeddingDimensions
+    ) {
+      new Notice(
+        `Warning: Embedding model returned ${queryVector.length} dimensions, but setting expects ` +
+          `${this.settings.embeddingDimensions}. Using ${queryVector.length} for this search.`,
       );
     }
 
@@ -181,9 +191,44 @@ export default class VaultEmbeddingsPlugin extends Plugin {
 
     for (const leaf of leaves) {
       if (leaf.view instanceof EmbeddingsView) {
+        // 1. Render the active file's embedding (if it exists)
         leaf.view.renderEmbedding(record, activeName);
+
+        // 2. Render the related notes (if an active file exists)
+        if (activeFile && record) {
+          const related = await this.getRelatedNotes(
+            activeFile.path,
+            this.settings.relatedNotesTopK,
+          );
+          leaf.view.renderRelatedNotes(related);
+        }
       }
     }
+  }
+
+  /**
+   * Find the top K notes most semantically similar to the given path.
+   * Excludes the note itself.
+   */
+  async getRelatedNotes(activePath: string, topK: number): Promise<SearchResult[]> {
+    if (topK <= 0) return [];
+
+    let records: EmbeddingRecord[] = [];
+    try {
+      const text = await this.app.vault.adapter.read(EMBEDDINGS_JSONL);
+      records = parseJsonl(text);
+    } catch {
+      return [];
+    }
+
+    const activeRecord = records.find((r) => r.path === activePath);
+    if (!activeRecord) return [];
+
+    // Request topK + 1 to allow filtering out the active note
+    const results = await rankByCosine(activeRecord.vector, records, topK + 1);
+
+    // Filter out the current note
+    return results.filter((r) => r.path !== activePath).slice(0, topK);
   }
 
   async activateSidebar(): Promise<void> {
