@@ -1,0 +1,115 @@
+import { App, PluginSettingTab, Setting } from 'obsidian';
+
+import VaultEmbeddingsPlugin from './main.js';
+
+/**
+ * Imperative settings tab (Obsidian < 1.13.0 compatible).
+ *
+ * The declarative `getSettingDefinitions()` API requires Obsidian 1.13.0+.
+ * Using the imperative `display()` approach keeps the plugin compatible with
+ * a wider range of Obsidian versions, which suits a prototype.
+ */
+export class EmbeddingsSettingTab extends PluginSettingTab {
+  plugin: VaultEmbeddingsPlugin;
+
+  constructor(app: App, plugin: VaultEmbeddingsPlugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  display(): void {
+    const { containerEl } = this;
+    containerEl.empty();
+
+    // API key
+    new Setting(containerEl)
+      .setName('API key')
+      .setDesc('ScaDS API key used to authenticate embedding requests.')
+      .addText((text) =>
+        text
+          .setPlaceholder('sk-…')
+          .setValue(this.plugin.settings.apiKey)
+          .onChange(async (value) => {
+            this.plugin.settings.apiKey = value;
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    // Base URL
+    new Setting(containerEl)
+      .setName('API base URL')
+      .setDesc('OpenAI-compatible API base URL.')
+      .addText((text) =>
+        text
+          .setPlaceholder('https://llm.scads.ai/v1')
+          .setValue(this.plugin.settings.baseUrl)
+          .onChange(async (value) => {
+            this.plugin.settings.baseUrl = value;
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    // Model
+    new Setting(containerEl)
+      .setName('Model')
+      .setDesc('Embedding model identifier.')
+      .addText((text) =>
+        text
+          .setPlaceholder('Qwen/Qwen3-Embedding-4B')
+          .setValue(this.plugin.settings.model)
+          .onChange(async (value) => {
+            this.plugin.settings.model = value;
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    // Concurrency
+    new Setting(containerEl)
+      .setName('Concurrency')
+      .setDesc('Maximum number of parallel embedding API calls.')
+      .addText((text) =>
+        text
+          .setPlaceholder('5')
+          .setValue(String(this.plugin.settings.maxConcurrency))
+          .onChange(async (value) => {
+            const n = Number(value);
+            if (!Number.isNaN(n) && n > 0) {
+              this.plugin.settings.maxConcurrency = n;
+              await this.plugin.saveSettings();
+            }
+          }),
+      );
+
+    // Max input chars
+    new Setting(containerEl)
+      .setName('Max input chars')
+      .setDesc('Maximum characters per file before oversize handling.')
+      .addText((text) =>
+        text
+          .setPlaceholder('128000')
+          .setValue(String(this.plugin.settings.maxInputChars))
+          .onChange(async (value) => {
+            const n = Number(value);
+            if (!Number.isNaN(n) && n > 0) {
+              this.plugin.settings.maxInputChars = n;
+              await this.plugin.saveSettings();
+            }
+          }),
+      );
+
+    // Oversize strategy
+    new Setting(containerEl)
+      .setName('Oversize strategy')
+      .setDesc('What to do when a file exceeds the max input chars.')
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOption('error', 'Error')
+          .addOption('truncate', 'Truncate')
+          .setValue(this.plugin.settings.oversizeStrategy)
+          .onChange(async (value) => {
+            this.plugin.settings.oversizeStrategy = value as 'error' | 'truncate';
+            await this.plugin.saveSettings();
+          }),
+      );
+  }
+}

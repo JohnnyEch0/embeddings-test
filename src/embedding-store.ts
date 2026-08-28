@@ -1,4 +1,4 @@
-import type { EmbeddingRecord } from './jsonl.js';
+import type { EmbeddingRecord } from './records.js';
 
 export type { EmbeddingRecord };
 

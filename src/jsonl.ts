@@ -1,18 +1,9 @@
 import { writeFile } from 'node:fs/promises';
 
 import { settings } from './config.js';
+import { recordsToJsonl, type EmbeddingRecord } from './records.js';
 
-export interface EmbeddingRecord {
-  /** File path relative to the input folder (posix separators). */
-  path: string;
-  vector: number[];
-}
-
-/** Serialize records as JSON Lines (one JSON object per line). */
-export function recordsToJsonl(records: EmbeddingRecord[]): string {
-  if (records.length === 0) return '';
-  return records.map((r) => JSON.stringify(r)).join('\n') + '\n';
-}
+export { recordsToJsonl, type EmbeddingRecord };
 
 /** Write records as JSONL, overwriting any existing file. */
 export async function writeRecords(records: EmbeddingRecord[], outPath: string): Promise<void> {
