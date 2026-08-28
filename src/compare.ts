@@ -55,6 +55,7 @@ function usage(): never {
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
+  if (args[0] === '--') args.shift(); // pnpm forwards the `--` separator
   if (args.length < 2 || args[0] === '-h' || args[0] === '--help') usage();
 
   const apiKey = process.env[settings.apiKeyEnv];
