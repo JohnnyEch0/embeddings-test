@@ -3,6 +3,7 @@ import type { EmbeddingClient } from './embed.js';
 interface EmbeddingsCreateParams {
   model: string;
   input: string;
+  dimensions?: number;
 }
 
 interface EmbeddingsResponse {
@@ -27,13 +28,18 @@ export function createFetchClient(
   return {
     embeddings: {
       async create(params: EmbeddingsCreateParams): Promise<EmbeddingsResponse> {
+        const body: Record<string, unknown> = { model: params.model, input: params.input };
+        if (params.dimensions !== undefined) {
+          body.dimensions = params.dimensions;
+        }
+
         const response = await fetchImpl(endpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${apiKey}`,
           },
-          body: JSON.stringify({ model: params.model, input: params.input }),
+          body: JSON.stringify(body),
         });
 
         if (!response.ok) {

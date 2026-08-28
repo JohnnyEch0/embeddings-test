@@ -17,6 +17,8 @@ export interface EmbeddingClient {
     create(params: {
       model: string;
       input: string;
+      /** Optional target vector dimensionality (OpenAI-compatible APIs). */
+      dimensions?: number;
     }): Promise<{ data: Array<{ index: number; embedding: number[] }> }>;
   };
 }
@@ -27,6 +29,8 @@ export interface EmbedTextOptions {
   maxInputChars?: number;
   /** Default: `"error"`. */
   oversize?: OversizeStrategy;
+  /** Optional target vector dimensionality; forwarded to the API if set. */
+  dimensions?: number;
 }
 
 /** Embed a single text, applying the oversize strategy. */
@@ -47,6 +51,7 @@ export async function embedText(
   const response = await client.embeddings.create({
     model: options.model,
     input,
+    dimensions: options.dimensions,
   });
   return response.data[0].embedding;
 }
