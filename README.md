@@ -13,8 +13,14 @@ the embedding of the currently open file in a sidebar tab.
    every `.md` file in the vault and writes `embeddings.jsonl` to the vault
    root.
 4. Open the **Embeddings** sidebar (ribbon icon or command palette). It shows
-   the file path, dimensions, and a truncated preview of the embedding vector
-   for the active file.
+   the file path, dimensions, a truncated preview of the embedding vector for the active file,
+   and a list of **related notes** (the most semantically similar files).
+
+## Error handling
+
+- When an embedding request fails, the plugin now displays the full error (including stack trace) in an Obsidian Notice.
+- All per‑file failures are automatically written to **`embedding_errors.md`** in the vault root, giving you a detailed error log you can open and inspect.
+- The **Dimensions** setting is no longer sent to the ScaDS API (the model rejects the `dimensions` parameter). It is hidden from the plugin UI and is only used internally for validation of returned vectors.
 
 ## Architecture
 
@@ -57,6 +63,8 @@ All tunables live in `src/config.ts`: `baseUrl`, `apiKeyEnv`, `model`,
 `embeddingDimensions`, `maxRetries`, `fileExtensions`, `skipDirs`,
 `maxConcurrency`, `maxInputChars`, `oversizeStrategy`, `defaultOutputFilename`,
 `encoding`.
+
+- The **`embeddingDimensions`** setting is hidden from the UI; it is only used internally to validate that the model's returned vector length matches expectations. The plugin no longer sends a `dimensions` field to the API.
 
 ## Security note
 
