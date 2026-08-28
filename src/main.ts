@@ -138,6 +138,14 @@ export default class VaultEmbeddingsPlugin extends Plugin {
 
     const queryVector = await embedText(client, query, opts);
 
+    if (queryVector.length !== this.settings.embeddingDimensions) {
+      throw new Error(
+        `Embedding model returned ${queryVector.length} dimensions, but setting expects ` +
+          `${this.settings.embeddingDimensions}. Did you change the model without updating ` +
+          `the 'Dimensions' setting?`,
+      );
+    }
+
     let records: EmbeddingRecord[] = [];
     try {
       const text = await this.app.vault.adapter.read(EMBEDDINGS_JSONL);

@@ -21,6 +21,11 @@ describe('DEFAULT_SETTINGS', () => {
     expect(DEFAULT_SETTINGS.searchTopK).toBeGreaterThan(0);
     expect(Number.isInteger(DEFAULT_SETTINGS.searchTopK)).toBe(true);
   });
+
+  it('has a positive integer default embedding dimension', () => {
+    expect(DEFAULT_SETTINGS.embeddingDimensions).toBeGreaterThan(0);
+    expect(Number.isInteger(DEFAULT_SETTINGS.embeddingDimensions)).toBe(true);
+  });
 });
 
 describe('maskInput', () => {

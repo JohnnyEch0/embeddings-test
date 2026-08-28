@@ -10,6 +10,8 @@ export interface PluginSettings {
   baseUrl: string;
   /** Embedding model identifier. */
   model: string;
+  /** Expected embedding vector dimensionality. Used to validate API responses. */
+  embeddingDimensions: number;
   /** Max parallel API calls. */
   maxConcurrency: number;
   /** Max input characters per API call. */
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   apiKey: '',
   baseUrl: settings.baseUrl,
   model: settings.model,
+  embeddingDimensions: settings.embeddingDimensions,
   maxConcurrency: settings.maxConcurrency,
   maxInputChars: settings.maxInputChars,
   oversizeStrategy: settings.oversizeStrategy,

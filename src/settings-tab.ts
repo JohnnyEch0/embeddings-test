@@ -70,6 +70,26 @@ export class EmbeddingsSettingTab extends PluginSettingTab {
           }),
       );
 
+    // Dimensions
+    new Setting(containerEl)
+      .setName('Dimensions')
+      .setDesc(
+        'Expected embedding vector dimensionality. Used to validate API responses ' +
+          '(and to skip mismatched stored embeddings). Update this when you change models.',
+      )
+      .addText((text) =>
+        text
+          .setPlaceholder('2560')
+          .setValue(String(this.plugin.settings.embeddingDimensions))
+          .onChange(async (value) => {
+            const n = Number(value);
+            if (!Number.isNaN(n) && n > 0 && Number.isInteger(n)) {
+              this.plugin.settings.embeddingDimensions = n;
+              await this.plugin.saveSettings();
+            }
+          }),
+      );
+
     // Concurrency
     new Setting(containerEl)
       .setName('Concurrency')
