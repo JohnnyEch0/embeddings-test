@@ -1,12 +1,13 @@
 import { Notice, Plugin, TFile, type WorkspaceLeaf } from 'obsidian';
 
-import { embedFiles } from './embed.js';
+import { embedFiles, embedText } from './embed.js';
 import { createFetchClient } from './embedding-client.js';
 import { parseJsonl, type EmbeddingRecord } from './embedding-store.js';
 import { recordsToJsonl } from './records.js';
 import { DEFAULT_SETTINGS, toEmbedOptions, type PluginSettings } from './plugin-settings.js';
 import { EmbeddingsView, VIEW_TYPE_EMBEDDINGS } from './embeddings-view.js';
 import { EmbeddingsSettingTab } from './settings-tab.js';
+import { rankByCosine, type SearchResult } from './search.js';
 
 const EMBEDDINGS_JSONL = 'embeddings.jsonl';
 
@@ -109,6 +110,44 @@ export default class VaultEmbeddingsPlugin extends Plugin {
       new Notice(`Embedding run failed: ${(err as Error).message}`);
       console.error('Embedding run failed', err);
     }
+  }
+
+  /**
+   * Semantic search: embed `query` via the ScaDS API and return the top-K
+   * most similar stored note embeddings (cosine similarity).
+   *
+   * Returns `[]` for an empty/whitespace query, or when no API key / no
+   * stored embeddings exist yet. Network and embedding errors are thrown
+   * to the caller (the sidebar view) so they can be surfaced in the UI.
+   *
+   * @param query  Free-text search query.
+   * @param topK   Optional override; defaults to `this.settings.searchTopK`.
+   */
+  async runSearch(query: string, topK?: number): Promise<SearchResult[]> {
+    const k = topK ?? this.settings.searchTopK;
+    if (k <= 0) return [];
+    if (!query || !query.trim()) return [];
+
+    if (!this.settings.apiKey) {
+      new Notice('Set the API key in plugin settings first.');
+      return [];
+    }
+
+    const client = createFetchClient(this.settings.baseUrl, this.settings.apiKey);
+    const opts = toEmbedOptions(this.settings);
+
+    const queryVector = await embedText(client, query, opts);
+
+    let records: EmbeddingRecord[] = [];
+    try {
+      const text = await this.app.vault.adapter.read(EMBEDDINGS_JSONL);
+      records = parseJsonl(text);
+    } catch {
+      // No embeddings.jsonl yet → no results to rank against.
+      return [];
+    }
+
+    return rankByCosine(queryVector, records, k);
   }
 
   /**
