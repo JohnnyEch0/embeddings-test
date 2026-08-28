@@ -16,6 +16,11 @@ describe('DEFAULT_SETTINGS', () => {
     expect(DEFAULT_SETTINGS.baseUrl).toBe('https://llm.scads.ai/v1');
     expect(DEFAULT_SETTINGS.model).toBe('Qwen/Qwen3-Embedding-4B');
   });
+
+  it('has a positive default search top-K', () => {
+    expect(DEFAULT_SETTINGS.searchTopK).toBeGreaterThan(0);
+    expect(Number.isInteger(DEFAULT_SETTINGS.searchTopK)).toBe(true);
+  });
 });
 
 describe('maskInput', () => {

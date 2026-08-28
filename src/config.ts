@@ -45,6 +45,10 @@ export const settings = {
   /** Encoding used when reading input files and writing JSONL. */
   encoding: 'utf8',
 
+  // Semantic search
+  /** Default number of nearest neighbours shown for a semantic search query. */
+  defaultSearchTopK: 10,
+
   // Process
   /** `1`: some files failed to embed (also generic crashes); `2`: usage/environment errors. */
   exitCodes: { fileFailures: 1, usageError: 2 },

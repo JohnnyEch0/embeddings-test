@@ -16,6 +16,8 @@ export interface PluginSettings {
   maxInputChars: number;
   /** What to do when a file exceeds `maxInputChars`. */
   oversizeStrategy: OversizeStrategy;
+  /** Number of nearest neighbours returned for a semantic search query. */
+  searchTopK: number;
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   maxConcurrency: settings.maxConcurrency,
   maxInputChars: settings.maxInputChars,
   oversizeStrategy: settings.oversizeStrategy,
+  searchTopK: settings.defaultSearchTopK,
 };
 
 /**
