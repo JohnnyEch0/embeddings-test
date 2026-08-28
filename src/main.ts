@@ -18,7 +18,7 @@ export default class VaultEmbeddingsPlugin extends Plugin {
     await this.loadSettings();
 
     // Register the sidebar view
-    this.registerView(VIEW_TYPE_EMBEDDINGS, (leaf) => new EmbeddingsView(leaf));
+    this.registerView(VIEW_TYPE_EMBEDDINGS, (leaf) => new EmbeddingsView(leaf, this));
 
     // Settings tab
     this.addSettingTab(new EmbeddingsSettingTab(this.app, this));

@@ -117,5 +117,22 @@ export class EmbeddingsSettingTab extends PluginSettingTab {
             await this.plugin.saveSettings();
           }),
       );
+
+    // Search top K
+    new Setting(containerEl)
+      .setName('Search top K')
+      .setDesc('Number of nearest notes shown for a semantic search query.')
+      .addText((text) =>
+        text
+          .setPlaceholder('10')
+          .setValue(String(this.plugin.settings.searchTopK))
+          .onChange(async (value) => {
+            const n = Number(value);
+            if (!Number.isNaN(n) && n > 0 && Number.isInteger(n)) {
+              this.plugin.settings.searchTopK = n;
+              await this.plugin.saveSettings();
+            }
+          }),
+      );
   }
 }

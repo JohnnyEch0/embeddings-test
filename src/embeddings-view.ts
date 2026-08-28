@@ -1,4 +1,4 @@
-import { ItemView } from 'obsidian';
+import { ItemView, type WorkspaceLeaf } from 'obsidian';
 
 import {
   VIEW_TYPE_EMBEDDINGS,
@@ -6,10 +6,26 @@ import {
   EMBEDDINGS_SIDEBAR_ICON,
 } from './view-constants.js';
 import type { EmbeddingRecord } from './embedding-store.js';
+import type { SearchResult } from './search.js';
+import type VaultEmbeddingsPlugin from './main.js';
 
 export { VIEW_TYPE_EMBEDDINGS, PREVIEW_VECTOR_LENGTH, EMBEDDINGS_SIDEBAR_ICON };
 
+/** Number of decimal places shown for similarity scores. */
+const SCORE_PRECISION = 3;
+
 export class EmbeddingsView extends ItemView {
+  private readonly plugin: VaultEmbeddingsPlugin;
+  private searchInputEl: HTMLInputElement | null = null;
+  private searchButtonEl: HTMLButtonElement | null = null;
+  private searchResultsEl: HTMLElement | null = null;
+  private activeSectionEl: HTMLElement | null = null;
+
+  constructor(leaf: WorkspaceLeaf, plugin: VaultEmbeddingsPlugin) {
+    super(leaf);
+    this.plugin = plugin;
+  }
+
   getViewType(): string {
     return VIEW_TYPE_EMBEDDINGS;
   }
@@ -23,7 +39,7 @@ export class EmbeddingsView extends ItemView {
   }
 
   async onOpen(): Promise<void> {
-    this.renderEmpty();
+    this.renderLayout();
   }
 
   async onClose(): Promise<void> {
@@ -32,11 +48,18 @@ export class EmbeddingsView extends ItemView {
 
   /**
    * Render the embedding record for the currently active file.
-   * Called by the plugin when the active leaf changes.
+   * Called by the plugin when the active leaf changes. Only updates the
+   * active-file section; the search UI is left intact.
    */
   renderEmbedding(record: EmbeddingRecord | null, activeFileName: string | null): void {
-    const container = this.contentEl;
+    if (!this.activeSectionEl) this.renderLayout();
+    const container = this.activeSectionEl!;
     container.empty();
+
+    container.createEl('h4', {
+      text: 'Active file embedding',
+      cls: 'vault-embeddings-section-title',
+    });
 
     if (!activeFileName) {
       this.renderMessage(container, 'No active file.');
@@ -71,10 +94,163 @@ export class EmbeddingsView extends ItemView {
     );
   }
 
-  private renderEmpty(): void {
+  /**
+   * Render the persistent layout: search section on top, active-file
+   * section below. Called once on `onOpen`; later updates only re-render
+   * sub-sections via {@link renderEmbedding} / {@link setSearchState}.
+   */
+  private renderLayout(): void {
     const container = this.contentEl;
     container.empty();
-    this.renderMessage(container, 'Open a file to see its embedding.');
+    container.addClass('vault-embeddings-view');
+
+    // ── Search section ──────────────────────────────────────────────
+    const searchSection = container.createDiv({ cls: 'vault-embeddings-search' });
+    searchSection.createEl('h4', {
+      text: 'Semantic search',
+      cls: 'vault-embeddings-section-title',
+    });
+
+    const inputRow = searchSection.createDiv({ cls: 'vault-embeddings-search-row' });
+    this.searchInputEl = inputRow.createEl('input', {
+      type: 'text',
+      placeholder: 'Search the vault…',
+      cls: 'vault-embeddings-search-input',
+    });
+    this.searchButtonEl = inputRow.createEl('button', {
+      text: 'Go',
+      cls: 'vault-embeddings-search-button',
+    });
+
+    this.searchInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void this.runSearchFromInput();
+      }
+    });
+    this.searchButtonEl.addEventListener('click', () => {
+      void this.runSearchFromInput();
+    });
+
+    this.searchResultsEl = searchSection.createDiv({ cls: 'vault-embeddings-search-results' });
+    this.renderSearchIdle();
+
+    // ── Active-file section ─────────────────────────────────────────
+    this.activeSectionEl = container.createDiv({ cls: 'vault-embeddings-active' });
+    this.renderEmbedding(null, this.app.workspace.getActiveFile()?.path ?? null);
+  }
+
+  /**
+   * Read the current input value, run the search, and update the results UI.
+   * Exposed for both Enter-key and click handlers.
+   */
+  private async runSearchFromInput(): Promise<void> {
+    const query = this.searchInputEl?.value ?? '';
+    if (!query.trim()) {
+      this.setSearchState({ message: 'Type a query and press Enter or click Go.' });
+      return;
+    }
+
+    this.setSearchState({ busy: true });
+    try {
+      const results = await this.plugin.runSearch(query);
+      this.setSearchState({ results });
+    } catch (err) {
+      this.setSearchState({ error: (err as Error).message });
+    }
+  }
+
+  /**
+   * Replace the contents of the search-results area. Exactly one of
+   * `results` / `error` / `message` / `busy` is rendered at a time
+   * (plus a default idle state when none is set).
+   */
+  private setSearchState(state: {
+    results?: SearchResult[];
+    error?: string;
+    message?: string;
+    busy?: boolean;
+  }): void {
+    if (!this.searchResultsEl || !this.searchInputEl || !this.searchButtonEl) return;
+
+    const input = this.searchInputEl;
+    const button = this.searchButtonEl;
+
+    if (state.busy) {
+      input.disabled = true;
+      button.disabled = true;
+      button.setText('Searching…');
+      this.searchResultsEl.empty();
+      this.searchResultsEl.createEl('p', {
+        text: 'Embedding query and ranking…',
+        cls: 'vault-embeddings-search-status',
+      });
+      return;
+    }
+
+    input.disabled = false;
+    button.disabled = false;
+    button.setText('Go');
+
+    this.searchResultsEl.empty();
+
+    if (state.error !== undefined) {
+      this.searchResultsEl.createEl('p', {
+        text: `Error: ${state.error}`,
+        cls: 'vault-embeddings-search-status vault-embeddings-search-error',
+      });
+      return;
+    }
+
+    if (state.message !== undefined) {
+      this.searchResultsEl.createEl('p', {
+        text: state.message,
+        cls: 'vault-embeddings-search-status',
+      });
+      return;
+    }
+
+    if (state.results !== undefined) {
+      if (state.results.length === 0) {
+        this.searchResultsEl.createEl('p', {
+          text: 'No matching notes. Run embeddings first if the vault is empty.',
+          cls: 'vault-embeddings-search-status',
+        });
+        return;
+      }
+
+      this.searchResultsEl.createEl('p', {
+        text: `Results (${state.results.length}):`,
+        cls: 'vault-embeddings-search-heading',
+      });
+
+      const list = this.searchResultsEl.createEl('ul', { cls: 'vault-embeddings-results' });
+      for (const result of state.results) {
+        const item = list.createEl('li', { cls: 'vault-embeddings-result' });
+        const link = item.createEl('a', {
+          text: result.path,
+          cls: 'vault-embeddings-result-link',
+          href: '#',
+        });
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          void this.app.workspace.openLinkText(result.path, '', false);
+        });
+        item.createEl('span', {
+          text: result.score.toFixed(SCORE_PRECISION),
+          cls: 'vault-embeddings-result-score',
+        });
+      }
+    }
+  }
+
+  private renderSearchIdle(): void {
+    if (!this.searchResultsEl) return;
+    this.searchResultsEl.empty();
+    this.searchResultsEl.createEl('p', {
+      text: 'Type a query and press Enter or click Go.',
+      cls: 'vault-embeddings-search-status',
+    });
   }
 
   private renderMessage(container: HTMLElement, message: string): void {
