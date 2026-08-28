@@ -88,20 +88,7 @@ export default class VaultEmbeddingsPlugin extends Plugin {
     new Notice(`Embedding ${mdFiles.length} file(s)…`);
 
     const files = mdFiles.map((f) => ({ path: f.path, content: '' }));
-    // Read content concurrently with limited parallelism
-    const limit = opts.concurrency;
-    let next = 0;
-    async function reader(): Promise<void> {
-      for (;;) {
-        const i = next++;
-        if (i >= files.length) return;
-        // content filled below
-      }
-    }
-    void reader;
-    void limit;
-
-    // Simpler: read sequentially (vault files are local)
+    // Read content sequentially (vault files are local)
     for (let i = 0; i < mdFiles.length; i++) {
       files[i].content = await this.app.vault.read(mdFiles[i]);
     }

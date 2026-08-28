@@ -1,56 +1,63 @@
-# md-embeddings
+# vault-embeddings
 
-Create one embedding per markdown file via an OpenAI-compatible API
-(`https://llm.scads.ai/v1`, model `Qwen/Qwen3-Embedding-4B`).
+An Obsidian plugin that embeds Markdown files via the ScaDS OpenAI-compatible
+API (`https://llm.scads.ai/v1`, model `Qwen/Qwen3-Embedding-4B`), and surfaces
+the embedding of the currently open file in a sidebar tab.
 
 ## Usage
 
-```sh
-pnpm install
-export SCADSAI_API_KEY=...
-pnpm embed -- <markdown-folder> [output.jsonl]
+1. Enable the plugin in **Settings → Community plugins**.
+2. In **Settings → Vault embeddings**, set the **API key** (and optionally the
+   base URL, model, concurrency, max input chars, and oversize strategy).
+3. Run **Run embeddings (entire vault)** from the command palette. This embeds
+   every `.md` file in the vault and writes `embeddings.jsonl` to the vault
+   root.
+4. Open the **Embeddings** sidebar (ribbon icon or command palette). It shows
+   the file path, dimensions, and a truncated preview of the embedding vector
+   for the active file.
+
+## Architecture
+
+```
+src/
+├── config.ts            # central tunables (shared by CLI and plugin)
+├── records.ts           # pure JSONL serialization (browser-safe)
+├── jsonl.ts             # CLI-only: writeRecords uses node:fs
+├── discover.ts          # recursive .md discovery (CLI)
+├── embed.ts             # embedFiles, oversize strategy, concurrency pool
+├── embedding-client.ts  # fetch-based EmbeddingClient (browser bundle)
+├── embedding-store.ts   # parseJsonl, EmbeddingRecord type
+├── plugin-settings.ts   # PluginSettings type, defaults, toEmbedOptions
+├── settings-tab.ts      # imperative PluginSettingTab (pre-1.13 compatible)
+├── embeddings-view.ts   # ItemView sidebar showing current file's embedding
+├── view-constants.ts    # view type, icon, preview length
+└── main.ts              # plugin entry: view, settings, commands, run flow
 ```
 
-- Recursively discovers `.md` files under `<markdown-folder>` (skips
-  `node_modules`, does not follow directory symlinks).
-- Writes JSONL to `output.jsonl` (default: `./embeddings.jsonl`), one record
-  per file, overwritten on each run:
+The plugin reuses the CLI's `embedFiles` core. The browser bundle does **not**
+import `node:fs` — pure serialization lives in `records.ts`, and the
+`EmbeddingClient` is `fetch`-based (no `openai` SDK in the plugin).
 
-  ```json
-  {"path": "notes/nested/beta.md", "vector": [0.1, 0.2, ...]}
-  ```
+## Development
 
-  `path` is relative to the input folder, sorted lexicographically.
+```sh
+pnpm install
+pnpm dev       # watch build → dist/main.js
+pnpm build     # production build
+pnpm check     # typecheck + lint + format + tests
+```
 
-- Files are embedded with limited concurrency (5) and SDK-level retries.
-- Exit code is `1` if any file fails (failures are printed, successes are still
-  written).
-
-## Oversize handling
-
-Files larger than `settings.maxInputChars` (128,000 chars ≈ 32k tokens)
-currently **fail** with `OversizeFileError`. To change this, pass a different
-`oversize` strategy to `embedFiles` (e.g. `"truncate"`) or add a new strategy
-in `src/embed.ts`.
+To load the plugin in a vault, symlink (or copy) the `test-code` directory
+into `<vault>/.obsidian/plugins/vault-embeddings`. Obsidian loads
+`manifest.json`, `main.js`, and `styles.css` from the plugin folder.
 
 ## Configuration
 
 All tunables live in `src/config.ts`: `baseUrl`, `apiKeyEnv`, `model`,
 `embeddingDimensions`, `maxRetries`, `fileExtensions`, `skipDirs`,
-`maxConcurrency`, `maxInputChars`, `oversizeStrategy`,
-`defaultOutputFilename`, `encoding`, `exitCodes`.
+`maxConcurrency`, `maxInputChars`, `oversizeStrategy`, `defaultOutputFilename`,
+`encoding`.
 
-## Development
+## License
 
-```sh
-pnpm test        # vitest
-pnpm typecheck   # tsc --noEmit
-```
-
-Layout:
-
-- `src/config.ts` — central settings
-- `src/discover.ts` — recursive `.md` discovery
-- `src/embed.ts` — API calls, oversize strategy, concurrency pool
-- `src/jsonl.ts` — JSONL serialization/writing
-- `src/index.ts` — CLI wiring
+MIT

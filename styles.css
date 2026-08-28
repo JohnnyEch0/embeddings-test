@@ -1,0 +1,23 @@
+.vault-embeddings-meta {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1em 0;
+}
+
+.vault-embeddings-meta li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.vault-embeddings-vector {
+  padding: 8px;
+  background: var(--background-secondary);
+  border-radius: 4px;
+  font-size: var(--font-smaller);
+  overflow-x: auto;
+}
+
+.vault-embeddings-empty {
+  color: var(--text-muted);
+  padding: 1em 0;
+}
