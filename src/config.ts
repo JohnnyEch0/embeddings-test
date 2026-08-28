@@ -42,6 +42,8 @@ export const settings = {
   // Output
   /** Default JSONL output filename when none is given on the command line. */
   defaultOutputFilename: 'embeddings.jsonl',
+  /** Number of top matches printed by the compare command. */
+  defaultTopN: 10,
   /** Encoding used when reading input files and writing JSONL. */
   encoding: 'utf8',
 
