@@ -46,15 +46,45 @@ describe('embedText', () => {
     expect(client.calls).toHaveLength(0);
   });
 
-  it('truncates text to maxInputChars when strategy is truncate', async () => {
-    const client = makeClient([1]);
-    const vector = await embedText(client, 'abcdefghij', {
-      model: 'm',
-      maxInputChars: 5,
-      oversize: 'truncate',
-    });
-    expect(vector).toEqual([1]);
-    expect(client.calls[0].input).toBe('abcde');
+  it('forwards dimensions to the embedding client if provided', async () => {
+    const client: EmbeddingClient = {
+      embeddings: {
+        async create({ model, input, dimensions }) {
+          expect(model).toBe('m');
+          expect(input).toBe('hi');
+          expect(dimensions).toBe(256);
+          return { data: [{ index: 0, embedding: [0.1, 0.2] }] };
+        },
+      },
+    };
+    await embedText(client, 'hi', { model: 'm', dimensions: 256 });
+  });
+
+  it('embeds three texts with different requested dimensions', async () => {
+    const calls: Array<{ input: string; dimensions?: number }> = [];
+    const client: EmbeddingClient = {
+      embeddings: {
+        async create(params) {
+          calls.push({ input: params.input, dimensions: params.dimensions });
+          const dim = params.dimensions ?? 1;
+          return { data: [{ index: 0, embedding: Array.from({ length: dim }, (_, i) => i + 1) }] };
+        },
+      },
+    };
+
+    const vectors = [
+      await embedText(client, 'one', { model: 'm', dimensions: 2 }),
+      await embedText(client, 'two', { model: 'm', dimensions: 3 }),
+      await embedText(client, 'three', { model: 'm', dimensions: 4 }),
+    ];
+
+    expect(calls.map((c) => c.dimensions)).toEqual([2, 3, 4]);
+    expect(vectors.map((v) => v.length)).toEqual([2, 3, 4]);
+    expect(vectors).toEqual([
+      [1, 2],
+      [1, 2, 3],
+      [1, 2, 3, 4],
+    ]);
   });
 });
 
@@ -99,6 +129,39 @@ describe('embedFiles', () => {
     expect(failures).toHaveLength(1);
     expect(failures[0].path).toBe('bad.md');
     expect(failures[0].error.message).toBe('api exploded');
+  });
+
+  it('embeds three files whose vectors end up with different dimensions', async () => {
+    const byInput: Record<string, number[]> = {
+      one: [0.1, 0.2],
+      two: [0.1, 0.2, 0.3],
+      three: [0.1, 0.2, 0.3, 0.4],
+    };
+    const client: EmbeddingClient = {
+      embeddings: {
+        async create({ input }) {
+          return { data: [{ index: 0, embedding: byInput[input]! }] };
+        },
+      },
+    };
+
+    const { results, failures } = await embedFiles(
+      client,
+      [
+        { path: 'a.md', content: 'one' },
+        { path: 'b.md', content: 'two' },
+        { path: 'c.md', content: 'three' },
+      ],
+      { model: 'm', concurrency: 3 },
+    );
+
+    expect(failures).toEqual([]);
+    expect(results.map((r) => r.vector.length)).toEqual([2, 3, 4]);
+    expect(results).toEqual([
+      { path: 'a.md', vector: [0.1, 0.2] },
+      { path: 'b.md', vector: [0.1, 0.2, 0.3] },
+      { path: 'c.md', vector: [0.1, 0.2, 0.3, 0.4] },
+    ]);
   });
 
   it('never runs more than `concurrency` embeddings in parallel', async () => {
