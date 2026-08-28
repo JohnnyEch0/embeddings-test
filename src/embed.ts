@@ -1,12 +1,4 @@
-export const DEFAULT_MODEL = "Qwen/Qwen3-Embedding-4B";
-
-/**
- * Character budget per API call. Roughly 32k tokens for typical prose
- * (~4 chars/token); adjust if the model's token limit differs.
- */
-export const DEFAULT_MAX_INPUT_CHARS = 128_000;
-
-export const DEFAULT_CONCURRENCY = 5;
+import { settings } from "./config.js";
 
 /**
  * What to do when a file exceeds {@link EmbedTextOptions.maxInputChars}.
@@ -53,7 +45,7 @@ export async function embedText(
   text: string,
   options: EmbedTextOptions,
 ): Promise<number[]> {
-  const limit = options.maxInputChars ?? DEFAULT_MAX_INPUT_CHARS;
+  const limit = options.maxInputChars ?? settings.maxInputChars;
   const strategy = options.oversize ?? "error";
 
   let input = text;
@@ -99,7 +91,7 @@ export async function embedFiles(
   files: FileInput[],
   options: EmbedFilesOptions,
 ): Promise<{ results: EmbedFileResult[]; failures: EmbedFileFailure[] }> {
-  const concurrency = Math.max(1, options.concurrency ?? DEFAULT_CONCURRENCY);
+  const concurrency = Math.max(1, options.concurrency ?? settings.maxConcurrency);
   const vectors: (number[] | undefined)[] = new Array(files.length).fill(undefined);
   const errors: (Error | undefined)[] = new Array(files.length).fill(undefined);
   let next = 0;

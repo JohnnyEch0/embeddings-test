@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { settings } from "../src/config.js";
 import {
-  DEFAULT_MODEL,
   OversizeFileError,
   embedFiles,
   embedText,
@@ -41,8 +41,8 @@ describe("embedText", () => {
     ]);
   });
 
-  it("exposes a default model constant matching the expected model", () => {
-    expect(DEFAULT_MODEL).toBe("Qwen/Qwen3-Embedding-4B");
+  it("config exposes the expected default model", () => {
+    expect(settings.model).toBe("Qwen/Qwen3-Embedding-4B");
   });
 
   it("throws OversizeFileError when text exceeds maxInputChars (strategy: error)", async () => {

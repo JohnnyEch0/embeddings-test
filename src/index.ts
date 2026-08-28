@@ -2,21 +2,14 @@ import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import OpenAI from "openai";
 
+import { settings } from "./config.js";
 import { discoverMarkdownFiles } from "./discover.js";
-import {
-  DEFAULT_CONCURRENCY,
-  DEFAULT_MODEL,
-  embedFiles,
-  type EmbeddingClient,
-} from "./embed.js";
+import { embedFiles, type EmbeddingClient } from "./embed.js";
 import { writeRecords } from "./jsonl.js";
-
-const BASE_URL = "https://llm.scads.ai/v1";
-const API_KEY_ENV = "SCADSAI_API_KEY";
 
 function usage(): never {
   console.error("Usage: pnpm embed -- <markdown-folder> [output.jsonl]");
-  console.error(`  Reads the API key from $${API_KEY_ENV}.`);
+  console.error(`  Reads the API key from $${settings.apiKeyEnv}.`);
   console.error("  Default output: embeddings.jsonl (in the current directory).");
   process.exit(2);
 }
@@ -40,9 +33,9 @@ export async function run(options: RunOptions): Promise<void> {
 
   const client =
     options.client ??
-    new OpenAI({ apiKey: options.apiKey, baseURL: BASE_URL, maxRetries: 3 });
-  const model = options.model ?? DEFAULT_MODEL;
-  const concurrency = options.concurrency ?? DEFAULT_CONCURRENCY;
+    new OpenAI({ apiKey: options.apiKey, baseURL: settings.baseUrl, maxRetries: 3 });
+  const model = options.model ?? settings.model;
+  const concurrency = options.concurrency ?? settings.maxConcurrency;
 
   const relPaths = await discoverMarkdownFiles(root);
   if (relPaths.length === 0) {
@@ -68,6 +61,14 @@ export async function run(options: RunOptions): Promise<void> {
   await writeRecords(results, outPath);
   console.log(`Wrote ${results.length} embedding(s) to ${outPath}`);
 
+  for (const dim of new Set(results.map((r) => r.vector.length))) {
+    if (dim !== settings.embeddingDimensions) {
+      console.warn(
+        `Warning: got ${dim}-dimensional vectors, expected ${settings.embeddingDimensions}`,
+      );
+    }
+  }
+
   for (const failure of failures) {
     console.error(`FAIL ${failure.path}: ${failure.error.message}`);
   }
@@ -80,9 +81,9 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (args.length < 1 || args[0] === "-h" || args[0] === "--help") usage();
 
-  const apiKey = process.env[API_KEY_ENV];
+  const apiKey = process.env[settings.apiKeyEnv];
   if (!apiKey) {
-    console.error(`Environment variable ${API_KEY_ENV} is not set.`);
+    console.error(`Environment variable ${settings.apiKeyEnv} is not set.`);
     process.exit(1);
   }
 

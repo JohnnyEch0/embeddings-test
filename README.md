@@ -27,10 +27,15 @@ pnpm embed -- <markdown-folder> [output.jsonl]
 
 ## Oversize handling
 
-Files larger than `DEFAULT_MAX_INPUT_CHARS` (128,000 chars ≈ 32k tokens)
+Files larger than `settings.maxInputChars` (128,000 chars ≈ 32k tokens)
 currently **fail** with `OversizeFileError`. To change this, pass a different
 `oversize` strategy to `embedFiles` (e.g. `"truncate"`) or add a new strategy
 in `src/embed.ts`.
+
+## Configuration
+
+All tunables live in `src/config.ts` (`baseUrl`, `apiKeyEnv`, `model`,
+`embeddingDimensions`, `maxConcurrency`, `maxInputChars`).
 
 ## Development
 
@@ -41,6 +46,7 @@ pnpm typecheck   # tsc --noEmit
 
 Layout:
 
+- `src/config.ts` — central settings
 - `src/discover.ts` — recursive `.md` discovery
 - `src/embed.ts` — API calls, oversize strategy, concurrency pool
 - `src/jsonl.ts` — JSONL serialization/writing
