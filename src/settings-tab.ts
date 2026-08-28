@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from 'obsidian';
+import { PluginSettingTab, Setting, type App, type ButtonComponent } from 'obsidian';
 
 import VaultEmbeddingsPlugin from './main.js';
 import { maskInput } from './plugin-settings.js';
@@ -12,6 +12,7 @@ import { maskInput } from './plugin-settings.js';
  */
 export class EmbeddingsSettingTab extends PluginSettingTab {
   plugin: VaultEmbeddingsPlugin;
+  private runButton: ButtonComponent | null = null;
 
   constructor(app: App, plugin: VaultEmbeddingsPlugin) {
     super(app, plugin);
@@ -134,5 +135,25 @@ export class EmbeddingsSettingTab extends PluginSettingTab {
             }
           }),
       );
+
+    // Action: run embeddings
+    new Setting(containerEl)
+      .setName('Run embeddings')
+      .setDesc('Embed every markdown file in the vault now. Overwrites embeddings.jsonl.')
+      .addButton((button) => {
+        button.setButtonText('Run embeddings').setCta();
+        button.onClick(async () => {
+          button.setDisabled(true);
+          button.setButtonText('Running…');
+          try {
+            await this.plugin.runEmbeddings();
+          } finally {
+            button.setDisabled(false);
+            button.setButtonText('Run embeddings');
+          }
+        });
+        this.runButton = button;
+        return button;
+      });
   }
 }
