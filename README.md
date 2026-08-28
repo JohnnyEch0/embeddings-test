@@ -21,6 +21,7 @@ pnpm embed -- <markdown-folder> [output.jsonl]
   ```
 
   `path` is relative to the input folder, sorted lexicographically.
+
 - Files are embedded with limited concurrency (5) and SDK-level retries.
 - Exit code is `1` if any file fails (failures are printed, successes are still
   written).

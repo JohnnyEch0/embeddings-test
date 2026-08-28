@@ -6,7 +6,7 @@
  *
  * Add new strategies (e.g. chunk + average) here and in `embedText`.
  */
-export type OversizeStrategy = "error" | "truncate";
+export type OversizeStrategy = 'error' | 'truncate';
 
 /**
  * Central configuration for the embedding pipeline.
@@ -15,11 +15,11 @@ export type OversizeStrategy = "error" | "truncate";
 export const settings = {
   // API
   /** Base URL of the OpenAI-compatible API. */
-  baseUrl: "https://llm.scads.ai/v1",
+  baseUrl: 'https://llm.scads.ai/v1',
   /** Name of the environment variable holding the API key. */
-  apiKeyEnv: "SCADSAI_API_KEY",
+  apiKeyEnv: 'SCADSAI_API_KEY',
   /** Embedding model identifier. */
-  model: "Qwen/Qwen3-Embedding-4B",
+  model: 'Qwen/Qwen3-Embedding-4B',
   /** Expected embedding vector dimensionality (warning is logged on mismatch). */
   embeddingDimensions: 2560,
   /** How many times failed API calls are retried. */
@@ -27,9 +27,9 @@ export const settings = {
 
   // File discovery
   /** File extensions (lowercase, with dot) to discover. */
-  fileExtensions: [".md"],
+  fileExtensions: ['.md'],
   /** Directory names discovery never descends into. */
-  skipDirs: ["node_modules"],
+  skipDirs: ['node_modules'],
 
   // Embedding behavior
   /** Maximum number of parallel API calls. */
@@ -37,13 +37,13 @@ export const settings = {
   /** Maximum input characters per API call (~32k tokens) before oversize handling. */
   maxInputChars: 128_000,
   /** Default oversize strategy; per-call overrides go through `embedFiles` options. */
-  oversizeStrategy: "error" as OversizeStrategy,
+  oversizeStrategy: 'error' as OversizeStrategy,
 
   // Output
   /** Default JSONL output filename when none is given on the command line. */
-  defaultOutputFilename: "embeddings.jsonl",
+  defaultOutputFilename: 'embeddings.jsonl',
   /** Encoding used when reading input files and writing JSONL. */
-  encoding: "utf8",
+  encoding: 'utf8',
 
   // Process
   /** `1`: some files failed to embed (also generic crashes); `2`: usage/environment errors. */

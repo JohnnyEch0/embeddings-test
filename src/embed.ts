@@ -1,10 +1,10 @@
-import { settings, type OversizeStrategy } from "./config.js";
+import { settings, type OversizeStrategy } from './config.js';
 
 /** Thrown when a file's content exceeds the input limit under strategy "error". */
 export class OversizeFileError extends Error {
   constructor(size: number, limit: number) {
     super(`Input of ${size} chars exceeds the ${limit}-char embedding limit`);
-    this.name = "OversizeFileError";
+    this.name = 'OversizeFileError';
   }
 }
 
@@ -40,7 +40,7 @@ export async function embedText(
 
   let input = text;
   if (text.length > limit) {
-    if (strategy === "error") throw new OversizeFileError(text.length, limit);
+    if (strategy === 'error') throw new OversizeFileError(text.length, limit);
     input = text.slice(0, limit);
   }
 
@@ -98,9 +98,7 @@ export async function embedFiles(
     }
   }
 
-  const workers = Array.from({ length: Math.min(concurrency, files.length) }, () =>
-    worker(),
-  );
+  const workers = Array.from({ length: Math.min(concurrency, files.length) }, () => worker());
   await Promise.all(workers);
 
   const results: EmbedFileResult[] = [];

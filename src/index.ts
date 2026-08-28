@@ -1,14 +1,14 @@
-import { readFile, stat } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import OpenAI from "openai";
+import { readFile, stat } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import OpenAI from 'openai';
 
-import { settings } from "./config.js";
-import { discoverMarkdownFiles } from "./discover.js";
-import { embedFiles, type EmbeddingClient } from "./embed.js";
-import { writeRecords } from "./jsonl.js";
+import { settings } from './config.js';
+import { discoverMarkdownFiles } from './discover.js';
+import { embedFiles, type EmbeddingClient } from './embed.js';
+import { writeRecords } from './jsonl.js';
 
 function usage(): never {
-  console.error("Usage: pnpm embed -- <markdown-folder> [output.jsonl]");
+  console.error('Usage: pnpm embed -- <markdown-folder> [output.jsonl]');
   console.error(`  Reads the API key from $${settings.apiKeyEnv}.`);
   console.error(`  Default output: ${settings.defaultOutputFilename} (in the current directory).`);
   process.exit(settings.exitCodes.usageError);
@@ -33,7 +33,11 @@ export async function run(options: RunOptions): Promise<void> {
 
   const client =
     options.client ??
-    new OpenAI({ apiKey: options.apiKey, baseURL: settings.baseUrl, maxRetries: settings.maxRetries });
+    new OpenAI({
+      apiKey: options.apiKey,
+      baseURL: settings.baseUrl,
+      maxRetries: settings.maxRetries,
+    });
   const model = options.model ?? settings.model;
   const concurrency = options.concurrency ?? settings.maxConcurrency;
 
@@ -79,7 +83,7 @@ export async function run(options: RunOptions): Promise<void> {
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  if (args.length < 1 || args[0] === "-h" || args[0] === "--help") usage();
+  if (args.length < 1 || args[0] === '-h' || args[0] === '--help') usage();
 
   const apiKey = process.env[settings.apiKeyEnv];
   if (!apiKey) {

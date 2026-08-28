@@ -1,7 +1,7 @@
-import { readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 
-import { settings } from "./config.js";
+import { settings } from './config.js';
 
 export interface DiscoverOptions {
   /** Directory names to never descend into. Default: `settings.skipDirs`. */
@@ -20,7 +20,7 @@ export async function discoverMarkdownFiles(
 ): Promise<string[]> {
   const skip = new Set(options.skipDirs ?? settings.skipDirs);
   const found: string[] = [];
-  await walk(root, "", skip, found);
+  await walk(root, '', skip, found);
   return found.sort();
 }
 
@@ -33,7 +33,7 @@ async function walk(
   const entries = await readdir(absDir, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.isSymbolicLink()) continue;
-    const rel = relDir === "" ? entry.name : `${relDir}/${entry.name}`;
+    const rel = relDir === '' ? entry.name : `${relDir}/${entry.name}`;
     if (entry.isDirectory()) {
       if (!skip.has(entry.name)) {
         await walk(join(absDir, entry.name), rel, skip, out);
