@@ -28,6 +28,15 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 };
 
 /**
+ * Mask an input element so its value is not visible while typing or at rest
+ * (used for the API key field). Accepts a minimal shape so tests don't need
+ * a full DOM.
+ */
+export function maskInput(input: { type: string }): void {
+  input.type = 'password';
+}
+
+/**
  * Convert plugin settings into the options object that `embedFiles` expects.
  */
 export function toEmbedOptions(s: PluginSettings) {

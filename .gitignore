@@ -1,3 +1,5 @@
 node_modules/
 *.jsonl
 dist/
+# Obsidian plugin settings (contains the plaintext API key)
+data.json

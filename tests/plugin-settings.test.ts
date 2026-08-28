@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SETTINGS, toEmbedOptions, type PluginSettings } from '../src/plugin-settings.js';
+import {
+  DEFAULT_SETTINGS,
+  maskInput,
+  toEmbedOptions,
+  type PluginSettings,
+} from '../src/plugin-settings.js';
 
 describe('DEFAULT_SETTINGS', () => {
   it('has empty apiKey by default', () => {
@@ -10,6 +15,14 @@ describe('DEFAULT_SETTINGS', () => {
   it('uses the ScaDS base URL and model', () => {
     expect(DEFAULT_SETTINGS.baseUrl).toBe('https://llm.scads.ai/v1');
     expect(DEFAULT_SETTINGS.model).toBe('Qwen/Qwen3-Embedding-4B');
+  });
+});
+
+describe('maskInput', () => {
+  it('masks the input so the API key is not visible on screen', () => {
+    const input = { type: 'text' };
+    maskInput(input);
+    expect(input.type).toBe('password');
   });
 });
 

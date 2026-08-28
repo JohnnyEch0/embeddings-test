@@ -58,6 +58,18 @@ All tunables live in `src/config.ts`: `baseUrl`, `apiKeyEnv`, `model`,
 `maxConcurrency`, `maxInputChars`, `oversizeStrategy`, `defaultOutputFilename`,
 `encoding`.
 
+## Security note
+
+- **Plugin:** the API key is stored in plaintext in the plugin's `data.json`,
+  inside the vault (`<vault>/.obsidian/plugins/vault-embeddings/data.json`) —
+  this is inherent to the Obsidian API (no secure storage is exposed). Do not
+  sync, back up, or `git init` a vault that contains this plugin; if you do,
+  the key leaks with it. Prefer a dedicated/limited ScaDS key for testing.
+- **CLI:** the key is read only from `$SCADSAI_API_KEY` and never written to
+  disk. Use `export SCADSAI_API_KEY=…` rather than an inline prefix, which
+  would put the key in your shell history. Never paste a real key into
+  `AGENTS.md`, READMEs, or commits.
+
 ## License
 
 MIT

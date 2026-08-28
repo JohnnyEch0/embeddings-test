@@ -1,6 +1,7 @@
 import { App, PluginSettingTab, Setting } from 'obsidian';
 
 import VaultEmbeddingsPlugin from './main.js';
+import { maskInput } from './plugin-settings.js';
 
 /**
  * Imperative settings tab (Obsidian < 1.13.0 compatible).
@@ -24,16 +25,21 @@ export class EmbeddingsSettingTab extends PluginSettingTab {
     // API key
     new Setting(containerEl)
       .setName('API key')
-      .setDesc('ScaDS API key used to authenticate embedding requests.')
-      .addText((text) =>
+      .setDesc(
+        'ScaDS API key used to authenticate embedding requests. ' +
+          'Stored in plaintext in data.json; keep the vault out of shared sync/backups.',
+      )
+      .addText((text) => {
+        maskInput(text.inputEl);
         text
           .setPlaceholder('sk-…')
           .setValue(this.plugin.settings.apiKey)
           .onChange(async (value) => {
             this.plugin.settings.apiKey = value;
             await this.plugin.saveSettings();
-          }),
-      );
+          });
+        return text;
+      });
 
     // Base URL
     new Setting(containerEl)
