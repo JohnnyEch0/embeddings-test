@@ -6,6 +6,7 @@
   "description": "Create one embedding per markdown file via an OpenAI-compatible API",
   "scripts": {
     "embed": "tsx src/index.ts",
+    "compare": "tsx src/compare.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
